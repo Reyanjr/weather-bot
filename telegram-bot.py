@@ -68,8 +68,9 @@ def get_weather_data(city, lang="ru"):
     url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={WEATHER_API_KEY}&units=metric&lang={api_lang}"
     return requests.get(url).json()
 
-def get_forecast_data(city):
-    url = f"https://api.openweathermap.org/data/2.5/forecast?q={city}&appid={WEATHER_API_KEY}&units=metric&lang=ru&cnt=5"
+def get_forecast_data(city, lang="ru"):
+    api_lang = "ru" if lang == "ru" else "en"
+    url = f"https://api.openweathermap.org/data/2.5/forecast?q={city}&appid={WEATHER_API_KEY}&units=metric&lang={api_lang}&cnt=40"
     return requests.get(url).json()
 
 def format_weather(data, lang):
@@ -145,22 +146,30 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     city = text
 
     if mode == "forecast":
-        data = get_forecast_data(city)
-        if data["cod"] != "200":
-            reply = "❌ Город не найден. Попробуй ещё раз!" if lang == "ru" else "❌ City not found. Try again!"
-        else:
-            city_name = data["city"]["name"]
-            country = data["city"]["country"]
-            reply = f"📅 *{city_name}, {country}*\n\n"
-            for item in data["list"]:
-                temp = round(item["main"]["temp"])
+       data = get_forecast_data(city, lang)
+       if data["cod"] != "200":
+        reply = "❌ Город не найден. Попробуй ещё раз!" if lang == "ru" else "❌ City not found. Try again!"
+       else:
+        city_name = data["city"]["name"]
+        country = data["city"]["country"]
+        title = "📅 Прогноз на 5 дней" if lang == "ru" else "📅 5-Day Forecast"
+        reply = f"{title} — *{city_name}, {country}*\n\n"
+        
+        seen_days = []
+        for item in data["list"]:
+            day = item["dt_txt"][:10]
+            if day not in seen_days:
+                seen_days.append(day)
+                temp_max = round(item["main"]["temp_max"])
+                temp_min = round(item["main"]["temp_min"])
                 desc = item["weather"][0]["description"].capitalize()
-                time = item["dt_txt"][5:16]
-                reply += f"🕐 {time} — {temp}°C, {desc}\n"
+                condition = item["weather"][0]["main"]
+                emoji = {"Clear": "☀️", "Clouds": "☁️", "Rain": "🌧", "Snow": "❄️",
+                         "Thunderstorm": "⛈", "Drizzle": "🌦", "Mist": "🌫"}.get(condition, "🌤")
+                reply += f"{emoji} *{day}*\n🌡 {temp_min}°C — {temp_max}°C | {desc}\n\n"
+            if len(seen_days) == 5:
+                break
         context.user_data["mode"] = "weather"
-    else:
-        data = get_weather_data(city, lang)
-        reply = format_weather(data, lang)
 
     await update.message.reply_text(reply, parse_mode="Markdown", reply_markup=main_menu(lang))
 
