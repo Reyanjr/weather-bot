@@ -63,8 +63,9 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     await update.message.reply_text(text, parse_mode="Markdown", reply_markup=main_menu(lang))
 
-def get_weather_data(city):
-    url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={WEATHER_API_KEY}&units=metric&lang=ru"
+def get_weather_data(city, lang="ru"):
+    api_lang = "ru" if lang == "ru" else "en"
+    url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={WEATHER_API_KEY}&units=metric&lang={api_lang}"
     return requests.get(url).json()
 
 def get_forecast_data(city):
@@ -158,7 +159,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 reply += f"🕐 {time} — {temp}°C, {desc}\n"
         context.user_data["mode"] = "weather"
     else:
-        data = get_weather_data(city)
+        data = get_weather_data(city, lang)
         reply = format_weather(data, lang)
 
     await update.message.reply_text(reply, parse_mode="Markdown", reply_markup=main_menu(lang))
@@ -169,6 +170,4 @@ app.add_handler(CommandHandler("help", help_command))
 app.add_handler(MessageHandler(filters.TEXT, handle_message))
 
 print("Weather bot v2.0 is running...")
-app.run_polling()
-print("Weather bot is running...")
 app.run_polling()
