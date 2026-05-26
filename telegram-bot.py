@@ -2,8 +2,9 @@ import requests
 from telegram import Update, ReplyKeyboardMarkup, KeyboardButton
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
 
-TOKEN = "8337759322:AAHHPwwS2q6wwit7LGl3TAtl8V3b1zCHPFY"
-WEATHER_API_KEY = "d863c84a93fe9a31a91df4bb1fb09a44"
+import os
+TOKEN = os.environ.get("TOKEN")
+WEATHER_API_KEY = os.environ.get("WEATHER_API_KEY")
 
 # The menu buttons
 def main_menu():
